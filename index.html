@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Supervised Learning: Worked Examples</title>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]},chtml:{scale:1.08}};</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
+<style>
+:root{--b:#03448a;--y:#ffc20e;--bg:#f5f7fb;--ink:#1d2433;--ok:#2e9e5b;--bad:#d64545}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.6 system-ui,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg);display:flex}
+nav{position:sticky;top:0;height:100vh;width:230px;background:var(--b);color:#fff;padding:20px;flex-shrink:0;overflow:auto}
+nav h2{color:var(--y);font-size:17px;margin-top:0}
+nav a{display:block;color:#fff;text-decoration:none;padding:6px 8px;border-radius:6px;font-size:14px}
+nav a:hover{background:#0a5aa8}
+main{flex:1;padding:28px 40px;max-width:940px;min-width:0}
+section{background:#fff;border-radius:14px;padding:26px 30px;margin-bottom:26px;box-shadow:0 2px 8px #0001}
+h1{color:var(--b);margin:0 0 6px}
+h2{color:var(--b);border-bottom:3px solid var(--y);padding-bottom:6px;margin-top:0}
+h3{color:var(--b);margin-top:26px}
+.hero{background:var(--b);color:#fff;border-radius:14px;padding:24px 30px;margin-bottom:26px}
+.hero h1{color:#fff}.hero p{color:#dfe9f7;margin:6px 0}
+.box{background:#eef4fc;border-left:5px solid var(--b);padding:12px 16px;border-radius:8px;margin:14px 0;overflow-x:auto}
+.key{background:#fff8dd;border-left-color:var(--y)}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:10px 0}
+th,td{border:1px solid #dde;padding:6px 8px;text-align:center}
+th{background:#eef4fc;color:var(--b)}
+.lab{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:10px 0;font-size:15px}
+input[type=range]{width:200px;vertical-align:middle}
+select{font:inherit;padding:4px 8px;border-radius:6px;border:1px solid #bbc}
+canvas{width:100%;height:auto;background:#fafcff;border:1px solid #dde;border-radius:10px;display:block;margin-top:8px}
+button{background:var(--b);color:#fff;border:0;padding:8px 14px;border-radius:8px;cursor:pointer;font:inherit;margin:2px}
+button:hover{background:#0a5aa8}
+button.alt{background:#fff;color:var(--b);border:1px solid var(--b)}
+button.stop{background:var(--bad)}
+.readout{font-family:ui-monospace,Consolas,monospace;background:#101828;color:#e6edf7;padding:10px 14px;border-radius:8px;margin-top:8px;font-size:14px;overflow-x:auto;line-height:1.7;white-space:pre-line}
+.bar{height:14px;border-radius:4px;display:inline-block;vertical-align:middle}
+.row{display:flex;align-items:center;gap:10px;margin:6px 0;font-size:15px}
+.row span.n{width:200px}
+.row span.v{width:70px;text-align:right;font-family:ui-monospace,monospace}
+.analogy{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.analogy div{background:#fff8dd;border-radius:10px;padding:10px 12px;font-size:15px}
+.verdict{font-weight:700}
+.ok{color:var(--ok)}.bad2{color:var(--bad)}
+details{background:#f7f9fc;border:1px dashed #9ab;border-radius:8px;padding:8px 14px;margin:10px 0}
+summary{cursor:pointer;font-weight:600;color:var(--b)}
+textarea{width:100%;height:340px;font:14px/1.5 ui-monospace,Consolas,monospace;padding:12px;border:1px solid #334;border-radius:10px;background:#0f172a;color:#e2e8f0;tab-size:4;resize:vertical}
+.pyout{background:#101828;color:#9ef0b0;padding:12px 14px;border-radius:8px;white-space:pre-wrap;font-family:ui-monospace,Consolas,monospace;font-size:14px;min-height:70px;margin-top:8px}
+.pyout img{display:block;max-width:100%;background:#fff;border-radius:6px;margin:6px 0}
+code{background:#eef4fc;padding:1px 5px;border-radius:4px}
+@media(max-width:800px){body{display:block}nav{position:static;height:auto;width:auto}main{padding:16px}.analogy{grid-template-columns:1fr}.row span.n{width:140px}}
+</style>
+</head>
+<body>
+
+<nav>
+  <h2>Worked Examples</h2>
+  <a href="#intro">Overview</a>
+  <a href="#simple">A · Simple regression</a>
+  <a href="#multi">B · Multiple regression</a>
+  <a href="#gd">C · Gradient descent</a>
+  <a href="#qs">D · Practice questions</a>
+  <a href="#py">E · Python lab (fit · predict)</a>
+</nav>
+
+<main>
+
+<div class="hero" id="intro">
+  <h1>Supervised Learning, with Examples</h1>
+  <p>Every idea is shown with small numbers you can check by hand, then with the same workflow used in real machine learning code: <b>model = …, model.fit(X, y), model.predict(X_new)</b>.</p>
+</div>
+
+<section>
+<h2>Overview</h2>
+<p>Regression means: <b>find the line (or surface) that best matches the examples</b>. Two questions drive everything:</p>
+<div class="box key">
+1. <b>How wrong is my model?</b> We compute an error score (the <i>cost</i>).<br>
+2. <b>How do I make it less wrong?</b> We adjust the parameters step by step, going downhill on the cost. This is <b>gradient descent</b>, or the library does it for us.
+</div>
+<div class="box">
+<b>The ML workflow in four lines</b> (scikit-learn):
+<pre style="margin:8px 0 0">model = LinearRegression()     # 1. choose the model
+model.fit(X, y)                # 2. learn the parameters from the examples
+model.coef_, model.intercept_  # 3. read θ₁, θ₂, … and θ₀
+model.predict(X_new)           # 4. predict on new data</pre>
+</div>
+</section>
+
+<!-- ========== A ========== -->
+<section id="simple">
+<h2>A · Simple Linear Regression (1 feature)</h2>
+<p><b>Question:</b> given the surface of a flat (m²), what is its price (k€)? We have 5 houses:</p>
+
+<table id="tblS"></table>
+
+<p>The model has one input and two parameters:</p>
+<div class="box key">\[ \hat y = \theta_0 + \theta_1\,x \qquad x=\text{surface (m}^2\text{)},\quad y=\text{price (k€)} \]</div>
+<p>The learned values come from the least-squares formulas, using the averages \(\bar x = 70\) and \(\bar y = 163\):</p>
+<div class="box">
+\[ \theta_1=\frac{\sum (x-\bar x)(y-\bar y)}{\sum (x-\bar x)^2}=\frac{2000}{1000}=2 \qquad \theta_0=\bar y-\theta_1\bar x=163-2\times 70=23 \]
+</div>
+
+<h3>Same result with scikit-learn</h3>
+<div class="box">
+<pre style="margin:0;white-space:pre-wrap">X = np.array([50, 60, 70, 80, 90]).reshape(-1, 1)   # features: 2D, one column
+y = np.array([125, 140, 165, 180, 205])            # target: 1D
+
+model = LinearRegression()
+model.fit(X, y)                  # learns θ₁ and θ₀ from the examples
+
+model.coef_[0]      # θ₁ = 2.0   (k€ per m²)
+model.intercept_    # θ₀ = 23.0
+model.predict([[100]])   # 223.0 k€</pre>
+</div>
+<p><code>coef_</code> is θ₁ and <code>intercept_</code> is θ₀. The <code>reshape(-1, 1)</code> turns a flat list into a column: one row per house, one column per feature. You will run this exact code in part E.</p>
+
+<h3>Try it: predict the price of a new flat</h3>
+<div class="lab">
+  Surface: <input type="range" id="sx" min="40" max="120" step="1" value="75"> <b id="sxv">75</b> m²
+</div>
+<canvas id="cvS" width="640" height="340"></canvas>
+<div class="readout" id="roS"></div>
+<p><b>Challenge:</b> before moving the slider, predict the price of a 100 m² flat. Then check. (Answer: 23 + 2 × 100 = 223 k€.)</p>
+</section>
+
+<!-- ========== B ========== -->
+<section id="multi">
+<h2>B · Multiple Linear Regression (3 features)</h2>
+<p><b>Question:</b> predict a house price (k€) from three features:</p>
+<ul>
+  <li><b>x₁</b> = surface (m²)</li>
+  <li><b>x₂</b> = number of rooms</li>
+  <li><b>x₃</b> = zone, coded 1 = outer, 2 = middle, 3 = centre</li>
+</ul>
+<div class="box key">
+\[ \hat y = \theta_0+\theta_1x_1+\theta_2x_2+\theta_3x_3 \]
+Illustrative values: <b>θ₀ = 5, θ₁ = 2, θ₂ = 10, θ₃ = 15</b>. Each m² adds 2 k€, each room adds 10 k€, each zone level adds 15 k€, and the base is 5 k€.
+</div>
+
+<h3>Training examples</h3>
+<table id="tblM"></table>
+
+<h3>In code</h3>
+<div class="box">
+<pre style="margin:0;white-space:pre-wrap">X = np.column_stack([surface, rooms, zone])   # shape (n, 3): one column per feature
+model = LinearRegression()
+model.fit(X, y)
+model.coef_        # [θ₁, θ₂, θ₃]
+model.intercept_   # θ₀</pre>
+</div>
+<p>The model learns its own coefficients from the data, so they may differ from the illustrative values above. Its predictions are still computed by the same formula. Ask: what does the sign of each coefficient tell you?</p>
+
+<h3>Try it: build a flat</h3>
+<div class="lab">
+  Surface x₁: <input type="range" id="s1" min="40" max="150" step="1" value="80"> <b id="s1v">80</b> m²
+</div>
+<div class="lab">
+  Rooms x₂: <input type="range" id="s2" min="1" max="5" step="1" value="3"> <b id="s2v">3</b>
+  &nbsp;&nbsp; Zone x₃: <select id="s3">
+    <option value="1">1 · outer</option>
+    <option value="2">2 · middle</option>
+    <option value="3" selected>3 · centre</option>
+  </select>
+</div>
+<div id="bars"></div>
+<div class="readout" id="roM"></div>
+<p><b>Challenge:</b> change only the zone from middle (2) to centre (3). By how much does the price change, and why? (Answer: +15 k€, because θ₃ = 15 per zone level.)</p>
+</section>
+
+<!-- ========== C ========== -->
+<section id="gd">
+<h2>C · Gradient Descent: Walking Down the Mountain</h2>
+<p>When <code>model.fit</code> runs, the algorithm is looking for the lowest point of a mountain. Here we walk it ourselves so the idea is visible.</p>
+
+<div class="analogy">
+  <div>⛰️ <b>The mountain</b> (montagne) = the <b>cost</b> J(θ). Height = how wrong the model is.</div>
+  <div>🧍 <b>The hiker</b> (personne) = the current parameters (θ₀, θ₁).</div>
+  <div>📐 <b>The slope</b> under your feet = the <b>gradient</b>. It points uphill, so we go the opposite way.</div>
+  <div>👣 <b>The stride</b> (pas) = the <b>learning rate</b> α. Big stride, big jump. Small stride, small jump.</div>
+</div>
+
+<div class="box">
+Each step: <b>new position = old position − α × slope</b>.<br>
+Goal: reach the bottom of the valley, the lowest cost, which is the best line.
+</div>
+
+<h3>Why we centre the surface for this mountain</h3>
+<p>With raw surfaces (70 to 90 m²) the valley is long and narrow: the hiker zigzags or crawls. So we <b>centre</b> the surface and measure it in tens of m²:</p>
+<div class="box key">
+\[ x' = \frac{\text{surface}-70}{10}, \qquad \hat y = \theta_0+\theta_1\,x' \]
+\(\theta_0\) = the average price at 70 m² = <b>163 k€</b>, and \(\theta_1\) = the price change per 10 m² = <b>20 k€</b>. This is the same line as in part A (20 per 10 m² = 2 per m²).
+</div>
+
+<p>The map is the mountain for these houses. Blue is low cost (the valley), red is high cost. The ★ is the bottom, at θ₀ = 163 and θ₁ = 20. The hiker starts at θ₀ = 100, θ₁ = 0, on the upper left.</p>
+
+<canvas id="map" width="640" height="400"></canvas>
+
+<h3>Choose the size of the stride</h3>
+<div class="lab">
+  <button class="alt" onclick="preset(0.05)">Small steps (0.05)</button>
+  <button class="alt" onclick="preset(0.40)">Good steps (0.40)</button>
+  <button class="alt" onclick="preset(0.90)">Big steps (0.90)</button>
+  <button class="alt" onclick="preset(1.05)">Too big (1.05)</button>
+</div>
+<div class="lab">
+  α = <input type="range" id="al" min="0.01" max="1.1" step="0.01" value="0.40"> <b id="alv">0.40</b>
+</div>
+<div class="lab">
+  <button onclick="stepGD()">Take 1 step</button>
+  <button onclick="startAuto()">▶ Auto-walk (animation)</button>
+  <button class="stop" onclick="stopAuto()">■ Stop</button>
+  <button class="alt" onclick="resetGD()">Back to the top</button>
+</div>
+
+<div class="readout" id="roG"></div>
+<p class="verdict" id="vd"></p>
+
+<h3>What you should see</h3>
+<div class="box">
+<b>Small steps:</b> the hiker goes the right way but takes many iterations.<br>
+<b>Good steps:</b> the hiker reaches the bottom in a few steps.<br>
+<b>Big steps:</b> the hiker overshoots the bottom and zigzags across the valley before settling.<br>
+<b>Too big:</b> each jump lands farther up the other side. The hiker is thrown out of the valley and the cost explodes. This is <b>divergence</b>.
+</div>
+</section>
+
+<!-- ========== D ========== -->
+<section id="qs">
+<h2>D · Practice Questions</h2>
+<p>Try each question before opening the answer. Use the house data from parts A and B.</p>
+<details><summary>Q1. What is the predicted price of a 100 m² flat (part A)?</summary>ŷ = 23 + 2 × 100 = <b>223 k€</b>.</details>
+<details><summary>Q2. What does θ₂ = 10 mean in part B?</summary>Keeping surface and zone fixed, each extra room increases the predicted price by <b>10 k€</b>.</details>
+<details><summary>Q3. A flat of 60 m², 2 rooms, in the centre (zone 3). Predict its price with the part B model.</summary>ŷ = 5 + 2·60 + 10·2 + 15·3 = 5 + 120 + 20 + 45 = <b>190 k€</b>.</details>
+<details><summary>Q4. The MSE of the line in part A is 6. What is the RMSE?</summary>RMSE = √6 ≈ <b>2.45 k€</b>. Its unit is the same as the price, which makes it easier to read than MSE.</details>
+<details><summary>Q5. In code, which attribute of a fitted model gives θ₁ and which gives θ₀?</summary><code>model.coef_</code> gives θ₁ (one value per feature) and <code>model.intercept_</code> gives θ₀.</details>
+<details><summary>Q6. Why do we centre the surface before gradient descent?</summary>The uncentred valley is long and narrow. A stride that is safe in one direction is too big in the other. Centring makes the valley round, so the same α works for both parameters.</details>
+<details><summary>Q7. With α = 1.05 the cost explodes on the map. Why?</summary>In the θ₁ direction each step multiplies the distance to the bottom by 1 − 2α = −1.1. The distance grows, so each jump lands farther out: divergence.</details>
+</section>
+
+<!-- ========== E ========== -->
+<section id="py">
+<h2>E · Python Lab (runs in your browser)</h2>
+<p>Choose an example, edit the code if you like, and press <b>Run</b>. No installation is needed. The first run loads Python, NumPy, scikit-learn and matplotlib, which can take 20 to 60 seconds. Press Tab to indent.</p>
+<div class="lab">
+  <select id="ds">
+    <option value="ex1">Example 1 · Slide code (LinearRegression)</option>
+    <option value="ex2">Example 2 · Houses (surface → price)</option>
+    <option value="ex3">Example 3 · Houses, 3 features</option>
+    <option value="ex4">Example 4 · Gradient descent by hand</option>
+  </select>
+  <button onclick="runPy()">▶ Run</button>
+  <button class="alt" onclick="copyCode()">Copy code</button>
+  <a href="https://colab.research.google.com/#create=true" target="_blank" rel="noopener" style="font-size:14px">Open Google Colab ↗</a>
+  <span id="pyst" style="font-size:14px;color:#556"></span>
+</div>
+<textarea id="code" spellcheck="false"></textarea>
+<div class="pyout" id="pyout">Output will appear here.</div>
+
+<h3>Exercises</h3>
+<ol>
+  <li>In Example 2, change the new surface to 120 and run. Check the result against 23 + 2 × 120.</li>
+  <li>In Example 1, change one value of <code>y</code>. How do <code>model.coef_</code> and <code>model.intercept_</code> change?</li>
+  <li>In Example 3, predict a 90 m² flat with 3 rooms in zone 2. Then explain the sign of each coefficient.</li>
+  <li>In Example 4, change <code>alpha</code> to 0.05 and increase the loop until the values are close to 163 and 20. Compare with the <code>coef_</code> values from Example 2.</li>
+  <li>In Example 4, set <code>alpha</code> to 1.05 and run. What happens, and why?</li>
+</ol>
+</section>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<script>
+/* ---------- Python lab ---------- */
+const EXAMPLES={
+ex1:`import numpy as np
+from sklearn.linear_model import LinearRegression
+# Generate some random data
+X = np.array([1, 2, 3, 4, 5]).reshape(-1, 1)
+# -1 : NumPy automatically calculates the number of rows.
+#  1 : we explicitly request exactly 1 column.
+#  reshape(5, 1) -> (5, 1)   reshape(-1, 1) -> (5, 1)   reshape(1, -1) -> (1, 5)
+y = np.array([2, 4, 5, 4, 5]).reshape(-1, 1)
+
+# Create a linear regression model and fit the data
+model = LinearRegression()
+model.fit(X, y)
+
+# Print the coefficients
+print('Coefficients: ', model.coef_)
+print('Intercept: ', model.intercept_)
+
+# Predict new values
+X_new = np.array([6]).reshape(-1, 1)
+y_pred = model.predict(X_new)
+print('Predicted value: ', y_pred)
+
+# Plot the data points
+import matplotlib.pyplot as plt
+plt.scatter(X, y)
+
+# Plot the linear regression line
+plt.plot(X, model.predict(X), color='red')
+
+# Set the labels and title of the plot
+plt.xlabel('X')
+plt.ylabel('y')
+plt.title('Linear Regression')
+
+# Show the plot
+plt.show()
+`,
+ex2:`import numpy as np
+from sklearn.linear_model import LinearRegression
+import matplotlib.pyplot as plt
+
+# Houses: surface (m2) -> price (k€)
+X = np.array([50, 60, 70, 80, 90]).reshape(-1, 1)
+y = np.array([125, 140, 165, 180, 205])
+
+model = LinearRegression()
+model.fit(X, y)
+
+print('Slope theta1 =', round(model.coef_[0], 2), 'k€ per m2')
+print('Intercept theta0 =', round(model.intercept_, 2), 'k€')
+
+X_new = np.array([100]).reshape(-1, 1)
+print('Predicted price of a 100 m2 flat =', round(model.predict(X_new)[0], 2), 'k€')
+
+plt.scatter(X, y, color='green', label='real houses')
+plt.plot(X, model.predict(X), color='red', label='regression line')
+plt.xlabel('surface (m2)')
+plt.ylabel('price (k€)')
+plt.title('House prices: linear regression')
+plt.legend()
+plt.show()
+`,
+ex3:`import numpy as np
+from sklearn.linear_model import LinearRegression
+
+# Houses: surface (m2), rooms, zone (1 outer, 2 middle, 3 centre) -> price (k€)
+surface = np.array([80, 60, 120, 45, 100, 70])
+rooms   = np.array([ 3,  2,   4,  1,   3,  2])
+zone    = np.array([ 3,  1,   2,  1,   3,  2])
+price   = np.array([250, 150, 320, 115, 265, 205])
+
+X = np.column_stack([surface, rooms, zone])   # shape (6, 3)
+model = LinearRegression()
+model.fit(X, price)
+
+print('Coefficients [surface, rooms, zone] =', np.round(model.coef_, 2))
+print('Intercept =', round(model.intercept_, 2))
+
+X_new = np.array([[90, 3, 2]])               # 90 m2, 3 rooms, middle zone
+print('Predicted price =', round(model.predict(X_new)[0], 2), 'k€')
+`,
+ex4:`import numpy as np
+
+# Houses: surface (m2) -> price (k€), centred data
+x = np.array([50, 60, 70, 80, 90], dtype=float)
+y = np.array([125, 140, 165, 180, 205], dtype=float)
+xc = (x - 70) / 10                 # x' = (surface - 70) / 10
+
+# Gradient descent (no library): the hiker walks down the mountain
+theta0, theta1 = 100.0, 0.0        # start position
+alpha = 0.4                        # stride (learning rate)
+
+for it in range(50):
+    error = theta0 + theta1 * xc - y
+    grad0 = error.mean()           # slope in the theta0 direction
+    grad1 = (error * xc).mean()    # slope in the theta1 direction
+    theta0 = theta0 - alpha * grad0
+    theta1 = theta1 - alpha * grad1
+
+print('Gradient descent after 50 steps:')
+print('theta0 =', round(theta0, 2), ' theta1 =', round(theta1, 2))
+`
+};
+const PRELUDE=`import matplotlib
+matplotlib.use("AGG")
+import matplotlib.pyplot as plt
+import io, base64
+def _show(*args, **kwargs):
+    buf = io.BytesIO()
+    plt.savefig(buf, format="png", bbox_inches="tight")
+    buf.seek(0)
+    print("__IMG__" + base64.b64encode(buf.read()).decode())
+    plt.close("all")
+plt.show = _show
+`;
+const codeEl=document.getElementById('code');
+codeEl.value=EXAMPLES.ex1;
+document.getElementById('ds').addEventListener('change',e=>{codeEl.value=EXAMPLES[e.target.value];});
+codeEl.addEventListener('keydown',e=>{
+  if(e.key!=='Tab')return;
+  e.preventDefault();
+  const t=e.target,s=t.selectionStart;
+  t.value=t.value.slice(0,s)+'    '+t.value.slice(t.selectionEnd);
+  t.selectionStart=t.selectionEnd=s+4;
+});
+const LOAD_HELP='⚠ Python could not start in this viewer.\n'+
+'Python in the browser needs the page to be opened from a web address, not from a file on your computer.\n'+
+'Fix 1: open the page from GitHub Pages (https://<your-username>.github.io/<repo>/examples.html).\n'+
+'Fix 2: in the folder that contains examples.html, run "python -m http.server 8000" and open http://localhost:8000/examples.html\n'+
+'Fix 3: click "Copy code" and paste the code into Google Colab (button above).';
+function copyCode(){
+  navigator.clipboard.writeText(codeEl.value).then(()=>alert('Code copied. Paste it into Google Colab or any Python editor.'),()=>alert('Select the code in the box and copy it manually.'));
+}
+let pyReady=null;
+function getPy(){
+  if(!pyReady){
+    document.getElementById('pyst').textContent='Loading Python, NumPy, scikit-learn, matplotlib… (first time, 20 to 60 s)';
+    pyReady=(async()=>{
+      const p=await loadPyodide();
+      await p.loadPackage(['numpy','scikit-learn','matplotlib']);
+      await p.runPythonAsync(PRELUDE);
+      document.getElementById('pyst').textContent='Python ready ✔';
+      return p;
+    })().catch(err=>{pyReady=null;throw err;});
+  }
+  return pyReady;
+}
+async function runPy(){
+  const out=document.getElementById('pyout');
+  out.textContent='Running…';
+  let p;
+  try{ p=await getPy(); }
+  catch(e){ out.textContent=LOAD_HELP+'\n\nTechnical detail: '+e; return; }
+  try{
+    out.textContent='';
+    p.setStdout({batched:s=>{
+      if(s.startsWith('__IMG__')){
+        const im=document.createElement('img');
+        im.src='data:image/png;base64,'+s.slice(7);
+        out.appendChild(im);
+      }else{
+        out.appendChild(document.createTextNode(s+'\n'));
+      }
+    }});
+    p.setStderr({batched:s=>{out.appendChild(document.createTextNode('⚠ '+s+'\n'));}});
+    await p.runPythonAsync(codeEl.value);
+  }catch(e){
+    out.appendChild(document.createTextNode('\nError: '+e.message));
+  }
+}
+</script>
+<script>
+const $=id=>document.getElementById(id);
+
+/* ================= A: simple regression (house surface → price) ================= */
+const SX=[50,60,70,80,90], SY=[125,140,165,180,205];
+const xbarS=SX.reduce((a,b)=>a+b)/5, ybarS=SY.reduce((a,b)=>a+b)/5;
+const sxyS=SX.reduce((s,x,i)=>s+(x-xbarS)*(SY[i]-ybarS),0);
+const sxxS=SX.reduce((s,x)=>s+(x-xbarS)**2,0);
+const S1=sxyS/sxxS, S0=ybarS-S1*xbarS;
+
+(function buildS(){
+  let h='<tr><th>House</th><th>x: surface (m²)</th><th>y: real price (k€)</th><th>predicted ŷ = 23 + 2x</th></tr>';
+  SX.forEach((x,i)=>{h+=`<tr><td>${'ABCDE'[i]}</td><td>${x}</td><td>${SY[i]}</td><td>${(S0+S1*x).toFixed(0)}</td></tr>`;});
+  $('tblS').innerHTML=h;
+})();
+
+function drawS(sx){
+  const cv=$('cvS'),c=cv.getContext('2d'),W=cv.width,H=cv.height;
+  const px=x=>50+(x-40)/80*(W-70), py=y=>H-35-(y-100)/130*(H-60);
+  c.clearRect(0,0,W,H);
+  c.strokeStyle='#dde';c.beginPath();
+  for(let k=40;k<=120;k+=20){c.moveTo(px(k),py(100));c.lineTo(px(k),py(230));}
+  for(let k=100;k<=220;k+=20){c.moveTo(px(40),py(k));c.lineTo(px(120),py(k));}
+  c.stroke();
+  c.fillStyle='#667';c.font='12px sans-serif';
+  for(let k=40;k<=120;k+=20)c.fillText(k+' m²',px(k)-14,H-16);
+  for(let k=100;k<=220;k+=20)c.fillText(k,16,py(k)+4);
+  c.fillText('surface (m²)',W/2-30,H-2);
+  c.save();c.translate(12,H/2+30);c.rotate(-Math.PI/2);c.fillText('price (k€)',0,0);c.restore();
+  const x2=Math.min(120,(230-S0)/S1);
+  c.strokeStyle='#03448a';c.lineWidth=3;c.beginPath();
+  c.moveTo(px(40),py(S0+S1*40));c.lineTo(px(x2),py(S0+S1*x2));c.stroke();
+  SX.forEach((x,i)=>{c.fillStyle='#2e9e5b';c.beginPath();c.arc(px(x),py(SY[i]),7,0,7);c.fill();});
+  c.fillStyle='#ffc20e';c.strokeStyle='#101828';c.lineWidth=2;c.beginPath();
+  c.arc(px(sx),py(S0+S1*sx),9,0,7);c.fill();c.stroke();
+}
+function updS(){
+  const sx=+$('sx').value;
+  $('sxv').textContent=sx;
+  drawS(sx);
+  $('roS').textContent=`ŷ = 23 + 2 × ${sx} = ${S0+S1*sx} k€`;
+}
+$('sx').oninput=updS;
+
+/* ================= B: multiple regression (surface, rooms, zone) ================= */
+const W3=[5,2,10,15];
+const ZONE=['','outer','middle','centre'];
+const houses=[[80,3,3,250],[60,2,1,150],[120,4,2,320],[45,1,1,115]];
+const pred3=(a,b,c)=>W3[0]+W3[1]*a+W3[2]*b+W3[3]*c;
+(function buildM(){
+  let h='<tr><th>House</th><th>x₁ surface (m²)</th><th>x₂ rooms</th><th>x₃ zone</th><th>real price (k€)</th><th>predicted ŷ</th><th>error (real − ŷ)</th></tr>';
+  houses.forEach((r,i)=>{
+    const p=pred3(r[0],r[1],r[2]);
+    h+=`<tr><td>${'ABCD'[i]}</td><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]} · ${ZONE[r[2]]}</td><td>${r[3]}</td><td>${p}</td><td>${r[3]-p}</td></tr>`;
+  });
+  $('tblM').innerHTML=h;
+})();
+function updM(){
+  const a=+$('s1').value,b=+$('s2').value,c=+$('s3').value;
+  $('s1v').textContent=a;$('s2v').textContent=b;
+  const parts=[['base θ₀',W3[0]],['surface θ₁·x₁',W3[1]*a],['rooms θ₂·x₂',W3[2]*b],['zone θ₃·x₃',W3[3]*c]];
+  $('bars').innerHTML=parts.map(([n,v])=>{
+    const w=Math.min(Math.abs(v)/300*100,100);
+    const col=v<0?'#d64545':'#2e9e5b';
+    return `<div class="row"><span class="n">${n}</span><span class="bar" style="width:${w*0.6}%;background:${col}"></span><span class="v">${v>0?'+':''}${v}</span></div>`;
+  }).join('');
+  $('roM').textContent=`ŷ = ${W3[0]} + ${W3[1]}·${a} + ${W3[2]}·${b} + ${W3[3]}·${c} = ${pred3(a,b,c)} k€     (zone ${c} = ${ZONE[c]})`;
+}
+['s1','s2','s3'].forEach(id=>$(id).oninput=updM);
+
+/* ================= C: gradient descent on the centred house data ================= */
+const DX=[-2,-1,0,1,2], DY=SY;          // x' = (surface-70)/10
+function Jcost(a,b){let s=0;DX.forEach((x,i)=>{const e=a+b*x-DY[i];s+=e*e;});return s/(2*DX.length);}
+const A0=100,A1=230,B1=40;
+const PX0=50,PW=580,PY0=30,PH=350,CW=640,CH=400;
+const mX=a=>PX0+(a-A0)/(A1-A0)*PW, mY=b=>CH-PY0-b/B1*PH;
+const START={a:100,b:0};
+const BEST={a:163,b:20};
+
+const bg=document.createElement('canvas');bg.width=CW;bg.height=CH;
+(function renderMap(){
+  const c=bg.getContext('2d');
+  c.fillStyle='#fff';c.fillRect(0,0,CW,CH);
+  const cols=90,rows=60,cw=PW/cols,ch=PH/rows,vmax=Math.log(1+Jcost(START.a,START.b));
+  for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){
+    const a=A0+(i+0.5)/cols*(A1-A0),b=(j+0.5)/rows*B1;
+    const v=Math.min(1,Math.log(1+Jcost(a,b))/vmax);
+    c.fillStyle=`hsl(${200-200*v},75%,${40+28*v}%)`;
+    c.fillRect(PX0+i*cw,CH-PY0-(j+1)*ch,cw+1,ch+1);
+  }
+  c.fillStyle='#667';c.font='13px sans-serif';
+  c.fillText('θ₀ = average price at 70 m² (k€) →',CW/2-130,CH-8);
+  c.save();c.translate(14,CH/2+60);c.rotate(-Math.PI/2);c.fillText('θ₁ = price per 10 m² →',0,0);c.restore();
+  c.fillStyle='#fff';c.font='bold 22px sans-serif';c.fillText('★',mX(BEST.a)-9,mY(BEST.b)+8);
+})();
+
+let g={a:START.a,b:START.b,it:0,path:[],bad:false,last:null},timer=null;
+function alpha(){return +$('al').value;}
+function stepGD(){
+  if(g.bad)return;
+  const al=alpha(),n=DX.length;
+  let ga=0,gb=0;
+  DX.forEach((x,i)=>{const e=g.a+g.b*x-DY[i];ga+=e;gb+=e*x;});
+  ga/=n;gb/=n;
+  g.last={ga,gb};
+  g.a-=al*ga;g.b-=al*gb;g.it++;
+  g.path.push([g.a,g.b]);
+  if(!isFinite(g.a)||!isFinite(g.b)||Math.abs(g.a)>1e4||Math.abs(g.b)>1e4)g.bad=true;
+  drawG();
+}
+function drawG(){
+  const c=$('map').getContext('2d');
+  c.drawImage(bg,0,0);
+  const p=g.path.filter(([a,b])=>isFinite(a)&&Math.abs(a)<1e4&&Math.abs(b)<1e4);
+  c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();
+  p.forEach(([a,b],k)=>{k?c.lineTo(mX(a),mY(b)):c.moveTo(mX(START.a),mY(START.b));});
+  c.stroke();
+  c.fillStyle='#fff';p.forEach(([a,b])=>{c.beginPath();c.arc(mX(a),mY(b),3,0,7);c.fill();});
+  const cur=p.length?p[p.length-1]:[START.a,START.b];
+  const hx=Math.max(A0,Math.min(A1,cur[0])),hy=Math.max(0,Math.min(B1,cur[1]));
+  c.fillStyle='#ffc20e';c.strokeStyle='#101828';c.lineWidth=2;
+  c.beginPath();c.arc(mX(hx),mY(hy),9,0,7);c.fill();c.stroke();
+  const J=g.bad?NaN:Jcost(g.a,g.b);
+  const dist=Math.hypot(g.a-BEST.a,g.b-BEST.b);
+  const gl=g.last;
+  $('roG').textContent=
+`iteration = ${g.it}        α = ${alpha().toFixed(2)}
+θ₀ = ${g.bad?'∞':g.a.toFixed(2)}     θ₁ = ${g.bad?'∞':g.b.toFixed(2)}     cost J = ${g.bad?'∞':J.toFixed(2)}
+slope: ∂J/∂θ₀ = ${gl?gl.ga.toFixed(2):'—'}     ∂J/∂θ₁ = ${gl?gl.gb.toFixed(2):'—'}`;
+  let v,cls;
+  if(g.bad){v='DIVERGED: the hiker jumped out of the valley. Stride too big.';cls='bad2';}
+  else if(dist<0.05){v='ARRIVED at the bottom of the valley: θ₀ = 163, θ₁ = 20 (the best line).';cls='ok';}
+  else if(g.it===0){v='Start: the hiker is at the top. Choose a stride and walk.';cls='';}
+  else {v='Still descending…';cls='';}
+  $('vd').textContent=v;$('vd').className='verdict '+cls;
+}
+function preset(v){$('al').value=v;$('alv').textContent=v.toFixed(2);}
+$('al').oninput=()=>$('alv').textContent=alpha().toFixed(2);
+function stopAuto(){if(timer){clearInterval(timer);timer=null;}}
+function startAuto(){
+  if(timer)return;
+  if(g.bad||Math.hypot(g.a-BEST.a,g.b-BEST.b)<0.05)resetGD();
+  timer=setInterval(()=>{
+    stepGD();
+    if(g.bad||Math.hypot(g.a-BEST.a,g.b-BEST.b)<0.05||g.it>=300)stopAuto();
+  },120);
+}
+function resetGD(){stopAuto();g={a:START.a,b:START.b,it:0,path:[],bad:false,last:null};drawG();}
+
+/* ================= init ================= */
+updS();updM();resetGD();
+</script>
+</body>
+</html>
